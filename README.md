@@ -1,5 +1,7 @@
 # Tasia Kernel
 
+[Read the documentation and explore live updates →](https://tasia-ai.github.io/tasia-kernel/)
+
 **Design proposal · Open for technical review**
 
 Can a server replace one kernel service while the rest keep running? Tasia Kernel explores that question with a small supervisor, a replaceable manager and individually versioned modules. Blood is the intended implementation language. This repository currently contains the design only. There is no bootable kernel, live patch or installable Debian package yet.
