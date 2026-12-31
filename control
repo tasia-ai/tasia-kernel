@@ -1,0 +1,8 @@
+Package: tasia-kernel-lab
+Version: 0.1.0
+Architecture: amd64
+Maintainer: Tasia Kernel <tasia-ai@users.noreply.github.com>
+Depends: qemu-system-x86, coreutils
+Description: Tasia Kernel isolated boot and integrity experiment
+ Runs the x86-64 kernel self-tests inside an emulated machine.
+ No host kernel, bootloader or service configuration changes.

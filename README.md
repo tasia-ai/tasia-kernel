@@ -2,9 +2,32 @@
 
 [Read the documentation and explore live updates →](https://tasia-ai.github.io/tasia-kernel/)
 
-**Design proposal · Open for technical review**
+**0.1.0 · Bootable x86-64 lab for QEMU**
 
-Can a server replace one kernel service while the rest keep running? Tasia Kernel explores that question with a small supervisor, a replaceable manager and individually versioned modules. Blood is the intended implementation language. This repository currently contains the design only. There is no bootable kernel, live patch or installable Debian package yet.
+Tasia Kernel explores whole-system integrity and anti-cheat controls alongside modular updates. The first build boots into long mode, sets write protection and NX page permissions, and runs ten checks on a single emulated CPU. The CPU must fault on a deliberate write to kernel text. A protected score service rejects a raw edit, switches between two built-in handlers and carries 42 points into a new representation before request 43.
+
+### Run the Debian lab
+
+Download the [amd64 package](downloads/tasia-kernel-lab_0.1.0_amd64.deb) and [checksums](downloads/SHA256SUMS) in the same folder. On Debian amd64 with QEMU installed, you can run it without root.
+
+```sh
+sha256sum -c SHA256SUMS
+dpkg-deb -x tasia-kernel-lab_0.1.0_amd64.deb lab
+lab/usr/bin/tasia-kernel-lab lab/usr/share/tasia-kernel-lab/tk.elf
+```
+
+Alternatively, install with `sudo apt install ./tasia-kernel-lab_0.1.0_amd64.deb` and run `tasia-kernel-lab`. The package contains only the launcher and guest image. It leaves GRUB and the host kernel alone. The unsigned lab build uses QEMU TCG, no network or disk, serial output and a 15-second timeout. Expect `TK SELFTEST PASS` and exit status 0.
+
+### Build from source
+
+Use x86-64 Linux, [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28), GCC, GNU Make, binutils, dpkg and qemu-system-x86. Run `make clean deb`. This runs three Blood VM tests and boots the guest before packaging. The build directory is disposable.
+
+- [Blood](main.blood) implements authorization, migration, counter arithmetic and manager epochs. The build links four integer-only native function bodies from the compiler archive using internal symbol names. This experimental ABI depends on that compiler version. Hosted runtime wrappers are excluded.
+- [Assembly](boot.S) sets up paging, long mode and the fault probe. [C](kernel.c) handles serial I/O, dispatch and boot tests. The ELF32 Multiboot container carries a 64-bit payload.
+- The memory fault is real inside the VM. Roles and health checks are test inputs. The manager handoff changes a generation number. There are no independent manager processes, signed module loader, concurrent users, game integration or host-wide enforcement. Privileged guest code could change page tables. The score example tests a policy boundary only.
+- Future protection should bind permissions to isolated callers and use server-side game validation. The next experiment is concurrent service replacement with a bounded queue and crash recovery.
+
+## Proposed architecture
 
 ## What stays running?
 

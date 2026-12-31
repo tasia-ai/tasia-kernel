@@ -1,0 +1,53 @@
+namespace tk
+
+// Boot-time roles: 1 service, 2 manager. No role grants raw edits.
+// Operations: 1 tick, 2 switch, 3 overwrite protected score.
+@export("tk_allow")
+pub fn allow(role: u32, op: u32, ticket: u32, epoch: u32) -> u32 {
+    if role == 1 && op == 1 { return 1 }
+    if role == 2 && op == 2 && ticket == epoch && epoch != 0 { return 1 }
+    0
+}
+
+// State v1 stores points. State v2 stores half-point units.
+@export("tk_migrate")
+pub fn migrate(points: u32, abi: u32, healthy: u32) -> u32 {
+    if abi != 1 || healthy != 1 || points > 2147483647 { return 0 }
+    points * 2
+}
+
+@export("tk_tick")
+pub fn tick(state: u32, version: u32) -> u32 {
+    if version == 1 && state < 2147483647 { return state + 1 }
+    if version == 2 && state <= 4294967292 { return state + 2 }
+    state
+}
+
+@export("tk_handoff")
+pub fn handoff(epoch: u32, ready: u32) -> u32 {
+    if ready == 1 && epoch > 0 && epoch < 4294967295 { return epoch + 1 }
+    epoch
+}
+
+test "deny unauthorized changes" {
+    assert allow(1, 3, 1, 1) == 0
+    assert allow(2, 3, 1, 1) == 0
+    assert allow(2, 2, 1, 2) == 0
+    assert allow(2, 2, 2, 2) == 1
+    assert allow(99, 1, 1, 1) == 0
+}
+
+test "reject incompatible or unhealthy candidates" {
+    assert migrate(42, 2, 1) == 0
+    assert migrate(42, 1, 0) == 0
+    assert migrate(2147483648, 1, 1) == 0
+    assert migrate(42, 1, 1) == 84
+}
+
+test "preserve points and fence old manager" {
+    assert tick(42, 1) == 43
+    assert tick(84, 2) == 86
+    assert handoff(1, 0) == 1
+    assert handoff(1, 1) == 2
+    assert handoff(4294967295, 1) == 4294967295
+}
